@@ -1,5 +1,6 @@
 """Shell subsystem (HW2, extended): fork/exec, process groups, job table, fg/bg/kill, reaping."""
 import os
+import shutil
 import signal
 import sys
 import time
@@ -24,6 +25,10 @@ def spawn(args, pgid=0, stdin=None, stdout=None, stderr=None, foreground=False, 
                 signal.signal(sig, signal.SIG_DFL)  # the shell ignores these, the program shouldn't
             if ignore_stop:
                 signal.signal(signal.SIGTSTP, signal.SIG_IGN)
+            if "/" not in args[0] and shutil.which(args[0]) is None:
+                # check first: on WSL, PATH has Windows folders that fail with "permission denied"
+                os.write(2, f"pysh: {args[0]}: command not found\n".encode())
+                os._exit(127)
             os.execvp(args[0], args)
         except FileNotFoundError:
             os.write(2, f"pysh: {args[0]}: command not found\n".encode())

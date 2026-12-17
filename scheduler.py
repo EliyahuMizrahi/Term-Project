@@ -11,6 +11,7 @@ import threading
 import time
 
 from jobctl import spawn, describe
+from storage import OUTPUT_MAX
 
 POLICIES = ("fcfs", "rr", "priority")
 
@@ -187,7 +188,10 @@ class Scheduler:
                 if pid:
                     break
                 if time.time() >= deadline:
-                    os.killpg(job.pid, signal.SIGSTOP)
+                    try:
+                        os.killpg(job.pid, signal.SIGSTOP)
+                    except ProcessLookupError:
+                        pass  # it exited right at the deadline, the next slice reaps it
                     job.run_time += time.time() - resumed
                     return False
                 time.sleep(0.005)
@@ -204,7 +208,7 @@ class Scheduler:
     def _record(self, job):
         # called with no lock held, storage takes its own lock: no two locks are ever held at once
         job.out.seek(0)
-        data = job.out.read()
+        data = job.out.read(OUTPUT_MAX)  # only what gets saved, a chatty job can't fill our memory
         job.out.close()
         self.storage.save_output(job.id, data)
         self.storage.log_job(

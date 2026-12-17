@@ -1,4 +1,5 @@
 # keep Linux line endings even when the repo is cloned on Windows, or bash can't run demo.sh
 * text=auto eol=lf
 *.pptx binary
+*.pdf binary
 *.img binary
